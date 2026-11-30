@@ -88,3 +88,29 @@ Project body:
 | GET | `/admin/audit` | Admin | Latest 200 audit events with actor names |
 
 Write requests must send a JSON object, including `{}` for bodyless actions. Registration requires at least ten password characters. Authentication allows 30 attempts per IP per 15 minutes; rate limits are in-process and intended for the local project scope.
+
+## Feature-completion additions
+
+The original routes remain available. Additions include:
+
+| Endpoint | Behavior |
+| --- | --- |
+| `POST /auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email` | Non-enumerating recovery request, single-use reset, email ownership verification |
+| `GET /account`; `POST /account/password`, `/account/verify`, `/account/academic-review` | Own security state, sessions, files, password change and review requests |
+| `DELETE /account/sessions/:id` | Revoke an owned session |
+| `GET /account/mail` | Admin-only development mail viewer; disabled for SMTP/production |
+| `GET/POST /catalogue` | Shared vocabulary; writes require administrator |
+| `GET /verification`; `PUT /verification/:id`; `GET /verification/:id/files` | Teacher/admin academic review and evidence listing |
+| `POST /evidence`; `GET /evidence/:id` | Private signature-validated PDF/PNG/JPEG upload and authorized attachment download |
+| `GET/POST /matching/settings` | Current matching configuration and administrator-created versions |
+| `POST /projects/:id/evaluate`; `GET /evaluations` | Student-owned immutable fit snapshots and history |
+| `POST /projects/:id/state`, `/projects/:id/duplicate` | Owner-managed lifecycle and draft copy |
+| `POST /teams/:id/requests`; `POST /team-requests/:id/respond` | Leadership transfer, dissolution and member-removal decisions |
+| `GET /teams/:id/history`; `GET/PUT /teams/:id/roles` | Approval/change history and member responsibilities |
+| `PUT /milestones/:id/schedule`; `GET /milestones/:id/history` | Teacher deadline editing and recorded check-in history |
+| `POST /guidance/:id/close`; `PUT /meetings/:id`; `GET /meetings/:id/calendar` | Guidance closure, meeting cancellation/rescheduling and accepted-event ICS download |
+| `POST /reports`; `GET /admin/reports`; `PUT /admin/reports/:id` | Report submission and audited administrator resolution |
+
+Upload JSON: `{name,mime,content}` where `content` is base64. Maximum decoded file size is 10 MB. Email/reset requests require `{email}` and `{token,password}` respectively. Meeting cancellation uses `{action:"cancel"}`; rescheduling uses `{startsAt}` and requires the other participant to respond again. Team requests use `{kind,targetId,reason}`; kinds are `transfer`, `dissolve`, and `remove_member`. Matching weights use the original five keys and must total 1.
+
+Project discovery accepts `q`, `category`, `page`, and `limit` (maximum 100). Team and guidance lists accept `page` and `limit` and expose pagination headers. Saved explanations retain their matching-configuration version even after settings change. New notifications carry a workspace `destination`.

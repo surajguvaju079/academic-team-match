@@ -1,0 +1,3 @@
+import React,{useEffect,useState} from 'react';
+import {api,Badge,dateLabel} from '../components/ui.jsx';
+export function MilestoneHistory({milestoneId}){const [rows,setRows]=useState([]);useEffect(()=>{api(`/milestones/${milestoneId}/history`).then(setRows).catch(()=>{});},[milestoneId]);return rows.length?<section className="milestone-history"><h3>Earlier check-ins</h3>{rows.map(r=><div className="management-row" key={r.id}><div><strong>{r.name}</strong><p>{r.note||'Progress updated.'}</p><small>{dateLabel(r.created_at)}</small></div><Badge>{r.status.replaceAll('_',' ')}</Badge></div>)}</section>:null;}

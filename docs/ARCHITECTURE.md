@@ -1,3 +1,7 @@
+# Current implementation note
+
+The feature-completion release introduces modular routes/components, normalized collection tables, MySQL request-scoped transactions, verification, recovery, evidence, and additional lifecycle/history endpoints. The original design description below records the baseline; consult IMPLEMENTATION_STATUS.md and the API additions for current behavior. JSON representations remain for compatibility.
+
 # Architecture and design
 
 The application follows the proposal’s React / Express / relational-database architecture. It is a single deployable Node application after the Vite build, with separate development servers for the interface and API.

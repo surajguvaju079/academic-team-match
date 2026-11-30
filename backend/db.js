@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -5,7 +6,7 @@ export async function database({
   url = process.env.DATABASE_URL,
   file = process.env.DB_FILE || './data/teammatch.sqlite'
 } = {}) {
-  let query, close;
+  let query, close, middleware;
   if (url) {
     const {
       createPool
@@ -17,12 +18,64 @@ export async function database({
       user: decodeURIComponent(config.username),
       password: decodeURIComponent(config.password),
       database: decodeURIComponent(config.pathname.slice(1)),
-      connectionLimit: 1
+      connectionLimit: 8
     });
+    const scope = new AsyncLocalStorage();
     query = async (sql, values = []) => {
-      const [result] = await pool.query(sql, values);
+      const connection = scope.getStore();
+      const [result] = await (connection || pool).query(sql, values);
       return result;
     };
+    const runTransaction = async fn => {
+      if (scope.getStore()) return fn(query);
+      const connection = await pool.getConnection();
+      try {
+        await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+      await connection.beginTransaction();
+        const result = await scope.run(connection, () => fn(query));
+        await connection.commit();
+        return result;
+      } catch (error) {
+        await connection.rollback();
+        throw error;
+      } finally {
+        connection.release();
+      }
+    };
+    middleware = async (req, res, next) => {
+      const connection = await pool.getConnection();
+      let completed = false;
+      const end = res.end.bind(res);
+      const finish = async rollback => {
+        if (completed) return;
+        completed = true;
+        try {
+          await (rollback ? connection.rollback() : connection.commit());
+        } finally {
+          connection.release();
+        }
+      };
+      try {
+        await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+      await connection.beginTransaction();
+        res.end = (...args) => {
+          finish(res.statusCode >= 400).then(() => end(...args)).catch(error => {
+            console.error(error);
+            res.statusCode = 500;
+            end('Database transaction failed.');
+          });
+          return res;
+        };
+        res.once('close', () => {
+          if (!completed) finish(true).catch(console.error);
+        });
+        scope.run(connection, () => next());
+      } catch (error) {
+        await finish(true);
+        next(error);
+      }
+    };
+    middleware.transaction = runTransaction;
     close = () => pool.end();
   } else {
     if (file !== ':memory:') mkdirSync(dirname(resolve(file)), {
@@ -36,7 +89,7 @@ export async function database({
     };
     close = async () => db.close();
   }
-  // A single connection plus a queue makes multi-statement workflows atomic for both engines.
+  // SQLite transactions share one connection; MySQL transactions are connection-scoped above.
   let pending = Promise.resolve();
   const transaction = fn => {
     const result = pending.then(async () => {
@@ -54,8 +107,9 @@ export async function database({
     return result;
   };
   return {
+    middleware,
     query,
-    transaction,
+    transaction: middleware?.transaction || transaction,
     close,
     dialect: url ? 'mysql' : 'sqlite'
   };

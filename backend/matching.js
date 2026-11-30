@@ -53,6 +53,7 @@ export function projectFit(profile, project, status = 'active', weights = DEFAUL
     roles: profile.roles?.length && req.roles?.length ? percent(profile.roles, req.roles) : null
   };
   // Missing data adds no points. We do not renormalize, which would inflate incomplete profiles.
+  if (components.availability !== null && profile.weeklyHours && req.hours) components.availability = Math.min(components.availability, Math.round(Math.min(profile.weeklyHours / req.hours, 1) * 100));
   const score = Math.round(Object.entries(components).reduce((n, [key, value]) => n + (value ?? 0) * weights[key], 0));
   return {
     ...check,
@@ -60,6 +61,11 @@ export function projectFit(profile, project, status = 'active', weights = DEFAUL
     components,
     weights,
     coverage: report,
+    effort: {
+      required: req.hours || null,
+      available: profile.weeklyHours || null,
+      compatible: profile.weeklyHours ? profile.weeklyHours >= req.hours : null
+    },
     unknown: Object.keys(components).filter(k => components[k] === null),
     reasons: [...check.reasons, ...report.skills.filter(s => s.covered).map(s => `Your ${s.name} meets the required level ${s.level}.`), ...(components.interests ? [`Matches your interest in ${project.category}.`] : [])]
   };

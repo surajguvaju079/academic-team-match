@@ -1,6 +1,6 @@
 # Academic TeamMatch
 
-A working implementation of the supplied **Academic_TeamMatch_Project_Proposal_Final.docx**: project discovery, explainable project fit, complementary team formation, teacher approval, and academic guidance.
+A modular application with student, teacher, and administrator workspaces, a navy/indigo interface, account security, private evidence, and academic review. Based on the supplied **Academic_TeamMatch_Project_Proposal_Final.docx**: project discovery, explainable project fit, complementary team formation, teacher approval, and academic guidance.
 
 Preview: [desktop workspace](docs/screenshots/desktop.png) · [mobile workspace](docs/screenshots/mobile.png).
 
@@ -79,32 +79,39 @@ SEED_DEMO=true
 
 Restart the API. It creates the schema in this database and seeds it only if there are no users. MySQL never reads or imports the SQLite file automatically. The SQL schema is also included at [`backend/migrations/001_initial.mysql.sql`](backend/migrations/001_initial.mysql.sql).
 
-The MySQL adapter uses the same parameterized queries and transactional workflows as SQLite. Automated integration tests run against in-memory SQLite. **A live MySQL server was not available in the development environment, so the MySQL path has not been integration-tested.**
+The MySQL adapter uses the same parameterized queries and transactional workflows as SQLite. Automated integration tests run against in-memory SQLite. **Live MySQL verification is still pending: Docker Hub downloads timed out. A MySQL 8.4 CI job and isolated-database test runner are included.**
 
-## Repository map
+## Feature modules and checks
 
-```text
-backend/
-  app.js                  REST routes, validation, permissions, workflows
-  server.js               environment loading and server lifecycle
-  db.js                   database adapters and versioned schema setup
-  matching.js             pure eligibility, fit, coverage, complementarity
-  security.js             password and session helpers
-  seed.js                 synthetic demonstration data
-  create-admin.js         bootstrap a clean installation without demo users
-  migrations/             MySQL schema export
-  tests/                  matching and API scenario tests
-frontend/
-  main.jsx                responsive role-aware React application
-  styles.css              visual system and responsive layouts
-docs/
-  ARCHITECTURE.md          design, schema, state machines, matching rules
-  API.md                  endpoint and permission reference
-  EVALUATION.md            test scenarios, evaluation evidence, limitations
+- `frontend/App.jsx` owns workspace navigation, session state, and background refresh.
+- `frontend/components/` contains shared controls, dialogs, formatting, and API helpers.
+- `frontend/features/` contains authentication, recovery, projects, teams, mentors, guidance, profiles, administration, account/evidence operations, and milestone controls.
+- `backend/routes/` separates project, team, guidance, administration, and extended workflows.
+- `backend/services/` contains validation, scheduling conflicts, normalized records, migrations, and pagination.
+- `backend/tests/` contains 17 unit/integration scenarios. `e2e/` contains five Playwright browser scenarios.
+- `.github/workflows/checks.yml` runs SQLite checks, browser checks, and a separate MySQL job.
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
+
+For MySQL testing, set `TEST_DATABASE_URL` to a dedicated test server account that can create/drop databases. Each integration scenario creates and removes its own uniquely named database. Never use production credentials for tests.
+
+See [implementation status](docs/IMPLEMENTATION_STATUS.md) for completed features and remaining work, and [API additions](docs/API.md) for the new routes.
+
+## Account security and evidence
+
+Configure `APP_ORIGIN` for the address used in verification/recovery links. Supply SMTP settings from `.env.example` for actual delivery. In local non-production mode without SMTP, administrators can inspect messages under **Platform settings → Development mail viewer**. Public recovery responses never disclose whether the email exists.
+
+Students can upload private PDF, PNG, and JPEG evidence up to 10 MB under **Account & evidence**, then request academic review. Teachers review submitted records under **Academic reviews**. Email ownership and academic review are separate states. Back up `UPLOAD_DIR` together with the database.
+
+Administrators manage catalogues, moderation reports, and versioned matching weights. Students can save matching explanations from project details; these retain the original score/configuration for evaluation.
 
 ## Before using real institutional data
 
 This is a final-year-project implementation for local demonstration. For a fresh non-demo installation, use `SEED_DEMO=false` and create the first administrator with `npm run create-admin` (instructions in `.env.example`). Administrators can promote registered accounts to teachers. New public registrations always receive the student role.
 
-For deployment, use HTTPS, set `COOKIE_SECURE=true`, use a restricted database account, and configure database backups and retention. A password reset/email verification flow, institutional SSO, independently verified course/skill evidence, attachment uploads, external calendar integration, and real-user usability research are outside this implementation. See the evaluation document for precise limits. The application does not automatically assign students or guarantee team success.
+For deployment, use HTTPS, set `COOKIE_SECURE=true`, use a restricted database account, and configure database backups and retention. Institutional SSO, external calendar account synchronization, malware scanning, and real-user usability research remain outside this implementation. Password recovery, email ownership verification, manually reviewed academic evidence, private evidence uploads, and downloadable meeting invitations are included. See the evaluation document for precise limits. The application does not automatically assign students or guarantee team success.

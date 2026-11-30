@@ -1,3 +1,9 @@
+# Current verification status
+
+The expanded implementation passes 17 SQLite unit/API scenarios and includes five repeatable Playwright scenarios covering role-aware screens, browser history/reload, mobile fit, and non-enumerating recovery. A MySQL CI job is included; the local MySQL container download timed out, so live MySQL verification is pending. SMTP delivery and a consented participant study require external configuration/participants. See IMPLEMENTATION_STATUS.md for the precise completed and remaining scope.
+
+The baseline evaluation record follows; its limitations describe the initial release and are superseded where the implementation-status document records completed additions.
+
 # Evaluation and test evidence
 
 The proposal calls for unit, integration, functional, security, scenario, and usability evaluation. This implementation includes automated unit/API scenarios and browser checks. It does **not** claim a completed institutional usability study or measured improvement in real team performance.
