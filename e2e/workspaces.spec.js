@@ -1,112 +1,19 @@
-import { test, expect } from '@playwright/test';
-async function login(page, key) {
-  await page.goto('/');
-  await page.getByRole('textbox', {
-    name: 'Email address',
-    exact: true
-  }).fill(`${key}@demo.teammatch.test`);
-  await page.getByRole('textbox', {
-    name: 'Password',
-    exact: true
-  }).fill('TeamMatch2026!');
-  await page.getByRole('button', {
-    name: 'Sign in',
-    exact: true
-  }).click();
-  await expect(page.getByRole('heading', {
-    name: /Hello,/
-  })).toBeVisible();
-}
-test('student workspaces, private evidence controls, and navigation', async ({
-  page
-}) => {
-  await login(page, 'tanisha');
-  await page.getByRole('button', {
-    name: 'Account & evidence',
-    exact: true
-  }).click();
-  await expect(page.getByRole('heading', {
-    name: 'Your account, your control.'
-  })).toBeVisible();
-  await expect(page.getByLabel('Upload private evidence')).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('heading', {
-    name: 'Your account, your control.'
-  })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole('heading', {
-    name: 'Hello, Tanisha'
-  })).toBeVisible();
-});
-test('teacher project tools and academic review', async ({
-  page
-}) => {
-  await login(page, 'maya');
-  await page.getByRole('button', {
-    name: 'Project studio',
-    exact: true
-  }).click();
-  await expect(page.getByRole('button', {
-    name: 'Duplicate project'
-  }).first()).toBeVisible();
-  await page.getByRole('button', {
-    name: 'Academic reviews',
-    exact: true
-  }).click();
-  await expect(page.getByRole('heading', {
-    name: 'Academic verification'
-  })).toBeVisible();
-});
-test('administrator catalogue and matching configuration', async ({
-  page
-}) => {
-  await login(page, 'admin');
-  await page.getByRole('button', {
-    name: 'Catalogue',
-    exact: true
-  }).click();
-  await expect(page.getByRole('heading', {
-    name: 'Academic catalogue'
-  })).toBeVisible();
-  await page.getByRole('button', {
-    name: 'Platform settings',
-    exact: true
-  }).click();
-  await expect(page.getByRole('heading', {
-    name: 'Explainable matching weights'
-  })).toBeVisible();
-  await expect(page.getByRole('button', {
-    name: 'Save matching configuration'
-  })).toBeVisible();
-});
-test('phone layouts fit the viewport', async ({
-  page
-}) => {
-  await page.setViewportSize({
-    width: 390,
-    height: 844
-  });
-  await login(page, 'tanisha');
-  for (const name of ['Explore projects', 'My profile', 'Account & evidence']) {
-    await page.getByRole('button', {
-      name: 'Open navigation'
-    }).click();
-    await page.getByRole('button', {
-      name,
-      exact: true
-    }).click();
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  }
-});
-test('recovery interface never confirms account existence', async ({
-  page
-}) => {
-  await page.goto('/?action=forgot');
-  await page.getByRole('textbox', {
-    name: 'Email address'
-  }).fill('absent@example.test');
-  await page.getByRole('button', {
-    name: 'Send recovery email'
-  }).click();
-  await expect(page.getByRole('status')).toContainText('If the account exists');
+import {test,expect} from '@playwright/test';
+async function login(page,key){await page.goto('/');await page.getByRole('textbox',{name:'Email address',exact:true}).fill(`${key}@demo.classora.test`);await page.getByRole('textbox',{name:'Password',exact:true}).fill('Classora2026!');await page.getByRole('button',{name:'Sign in to your workspace',exact:true}).click();await expect(page.getByRole('heading',{name:/Good to see you,/})).toBeVisible();}
+async function visit(page,name){if(await page.getByRole('button',{name:'Open navigation',exact:true}).isVisible())await page.getByRole('button',{name:'Open navigation',exact:true}).click();await page.getByRole('button',{name,exact:true}).click();}
+async function signOut(page){if(await page.getByRole('button',{name:'Open navigation',exact:true}).isVisible())await page.getByRole('button',{name:'Open navigation',exact:true}).click();await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByRole('heading',{name:'Welcome to Classora.'})).toBeVisible();}
+test('student school navigation, published results and guardian read-only views',async({page})=>{await login(page,'student');await visit(page,'Results & marksheets');await page.getByRole('combobox',{name:'Assessment',exact:true}).selectOption('exam-term1');await expect(page.getByRole('heading',{name:'First term assessment',exact:true})).toBeVisible();await expect(page.locator('.s-report')).toContainText('Tanisha Thapa');await page.reload();await expect(page.locator('.s-report')).toContainText('Tanisha Thapa');await visit(page,'Attendance');await expect(page.getByRole('heading',{name:'Attendance report',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Save attendance',exact:true})).toHaveCount(0);await signOut(page);await login(page,'guardian');await visit(page,'My classes');await expect(page.locator('.s-roster')).toContainText('Tanisha Thapa');await expect(page.locator('.s-roster')).not.toContainText('Aarav Sharma');await visit(page,'Classwork');await page.getByRole('button',{name:'Open assignment',exact:true}).first().click();await expect(page.getByRole('dialog')).toContainText('Only the student can turn in or edit an assignment');await expect(page.getByRole('button',{name:'Turn in assignment',exact:true})).toHaveCount(0);});
+test('teacher records attendance and guardian sees the correction',async({page})=>{await login(page,'teacher');await visit(page,'Attendance');await page.getByRole('button',{name:'Mark all present',exact:true}).click();await page.getByRole('combobox',{name:'Attendance for Tanisha Thapa',exact:true}).selectOption('late');await page.getByRole('textbox',{name:'Attendance note for Tanisha Thapa',exact:true}).fill('Arrived after assembly.');await page.getByRole('button',{name:'Save attendance',exact:true}).click();await expect(page.getByRole('status')).toContainText('Changes saved');await signOut(page);await login(page,'guardian');await visit(page,'Attendance');await expect(page.locator('.s-table-wrap')).toContainText('Arrived after assembly.');await expect(page.locator('.s-table-wrap')).not.toContainText('Aarav Sharma');});
+test('teacher publishes classwork, student submits, teacher reviews, guardian reads feedback',async({page})=>{const title=`Problem-solving practice ${Date.now()}`;await login(page,'teacher');await visit(page,'Classwork');await page.getByRole('button',{name:'Create assignment',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByRole('combobox',{name:'Subject and class'}).selectOption('subject-math');await dialog.getByRole('textbox',{name:'Assignment title'}).fill(title);await dialog.getByRole('textbox',{name:'Instructions'}).fill('Show how you solve each equation.');await dialog.locator('input[type=datetime-local]').fill('2027-01-20T15:00');await dialog.getByRole('spinbutton',{name:'Maximum score'}).fill('20');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();await signOut(page);await login(page,'student');await visit(page,'Classwork');await page.locator('.s-assignment-card').filter({has:page.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Open assignment',exact:true}).click();await dialog.getByRole('textbox',{name:'Written response'}).fill('I checked the roots by substituting them into the original equation.');await dialog.getByRole('button',{name:'Turn in assignment',exact:true}).click();await expect(dialog).toContainText('Awaiting review');await dialog.getByRole('button',{name:'Close dialog'}).click();await signOut(page);await login(page,'teacher');await visit(page,'Classwork');await page.locator('.s-assignment-card').filter({has:page.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'Review classwork',exact:true}).click();await dialog.getByRole('spinbutton',{name:'Score (out of 20)'}).fill('18');await dialog.getByRole('textbox',{name:'Feedback on this work'}).fill('Clear reasoning. Keep showing your verification step.');await dialog.getByRole('button',{name:'Return feedback',exact:true}).click();await expect(dialog).toContainText('18 / 20 points');await dialog.getByRole('button',{name:'Close dialog'}).click();await signOut(page);await login(page,'guardian');await visit(page,'Classwork');await page.locator('.s-assignment-card').filter({has:page.getByRole('heading',{name:title,exact:true})}).getByRole('button',{name:'View your work',exact:true}).click();await expect(dialog).toContainText('Clear reasoning. Keep showing your verification step.');});
+test('administrator can create a class and see guardian relationships',async({page})=>{await login(page,'admin');await visit(page,'My classes');await page.getByRole('button',{name:'New class',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByRole('textbox',{name:'Class name',exact:true}).fill('Grade '+Date.now());await dialog.getByRole('textbox',{name:'Section',exact:true}).fill('B');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();await visit(page,'School management');await page.getByRole('button',{name:'Guardian links',exact:true}).click();await expect(page.locator('table')).toContainText('Sunita Thapa');await expect(page.locator('table')).toContainText('Tanisha Thapa');});
+test('phone workspaces stay within the viewport',async({page})=>{await page.setViewportSize({width:390,height:844});await login(page,'guardian');for(const name of ['My classes','Attendance','Classwork','Class routine','Student feedback','Results & marksheets','My account']){await visit(page,name);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);}});
+test('recovery gives a neutral response',async({page})=>{await page.goto('/?action=forgot');await page.getByRole('textbox',{name:'Email address',exact:true}).fill('nobody@example.test');await page.getByRole('button',{name:'Send recovery email',exact:true}).click();await expect(page.getByRole('status')).toContainText('If this account exists');});
+
+test('assessment moves from teacher marks entry to published guardian report',async({page})=>{
+ const title=`Term review ${Date.now()}`;
+ await login(page,'admin');await visit(page,'Results & marksheets');await page.getByRole('button',{name:'Create assessment',exact:true}).click();
+ const dialog=page.getByRole('dialog');await dialog.getByRole('combobox',{name:'Class',exact:true}).selectOption('class-10a');await dialog.getByRole('textbox',{name:'Assessment name',exact:true}).fill(title);await dialog.getByRole('button',{name:'Save changes',exact:true}).click();await expect(dialog).not.toBeVisible();await signOut(page);
+ for(const key of ['teacher','teacher2']){await login(page,key);await visit(page,'Results & marksheets');await page.getByRole('combobox',{name:'Assessment',exact:true}).selectOption({label:`${title} · Grade 10 · A`});await page.getByRole('combobox',{name:'Marks status for Tanisha Thapa',exact:true}).selectOption('graded');await page.getByRole('spinbutton',{name:'Marks for Tanisha Thapa',exact:true}).fill(key==='teacher'?'92':'84');await page.getByRole('combobox',{name:'Marks status for Aarav Sharma',exact:true}).selectOption('absent');await page.getByRole('button',{name:'Save subject marks',exact:true}).click();await expect(page.getByRole('status')).toContainText('Changes saved');await signOut(page);}
+ await login(page,'admin');await visit(page,'Results & marksheets');await page.getByRole('combobox',{name:'Assessment',exact:true}).selectOption({label:`${title} · Grade 10 · A`});await page.getByRole('button',{name:'Publish report cards',exact:true}).click();await dialog.getByRole('button',{name:'Confirm',exact:true}).click();await expect(dialog).not.toBeVisible();await expect(page.getByRole('button',{name:'Reopen for corrections',exact:true})).toBeVisible();await signOut(page);
+ await login(page,'guardian');await visit(page,'Results & marksheets');await page.getByRole('combobox',{name:'Assessment',exact:true}).selectOption({label:`${title} · Grade 10 · A`});await expect(page.locator('.s-report')).toContainText('176');await expect(page.locator('.s-report')).toContainText('88%');await expect(page.locator('.s-report')).toContainText('Pass');
 });

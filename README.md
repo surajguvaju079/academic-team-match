@@ -1,23 +1,19 @@
-# Academic TeamMatch
+# Classora — School & Class Management
 
-A modular application with student, teacher, and administrator workspaces, a navy/indigo interface, account security, private evidence, and academic review. Based on the supplied **Academic_TeamMatch_Project_Proposal_Final.docx**: project discovery, explainable project fit, complementary team formation, teacher approval, and academic guidance.
+A responsive school management application based on the supervisor’s handwritten requirements: **Admin, Teacher, Student, and Guardian** workspaces, attendance, homework/classwork, feedback, marksheets, report cards, weekly routines, and optional live-classroom links.
 
-Preview: [desktop workspace](docs/screenshots/desktop.png) · [mobile workspace](docs/screenshots/mobile.png).
+Classora is the current interface. The earlier Academic TeamMatch modules and database records remain preserved; the school schema is an additive migration, not a database replacement. [Previous project documentation](docs/school/TEAMMATCH_ARCHIVE.md) is retained for reference.
 
-React 19 and Vite power the interface. Express 5 provides a session-authenticated REST API. MySQL 8 is supported; a persistent SQLite database is used by default for an easy local demonstration. There are no external AI services or paid API keys.
+## Start the application
 
-## Run locally
-
-Requires **Node.js 22.13 or later** (Node 24 LTS recommended) and npm.
+Requires Node.js **22.13+** and npm. Node 24 works with the configured CI checks.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**. The API runs on `127.0.0.1:3001`. On the first run, schema migrations and synthetic demo data are created automatically. SQLite data persists in `data/teammatch.sqlite`, which is ignored by Git.
-
-Optional settings can be copied from `.env.example` to `.env`. The API loads `.env` automatically. Keep the default API port when using Vite, or update the proxy target in `vite.config.js` to match.
+Open **http://localhost:5173**. The Express API runs on `127.0.0.1:3001`. A persistent SQLite database at `data/teammatch.sqlite` lets the project run without a separate database server. Schema setup and fictional demonstration records are created automatically on the first run.
 
 ```sh
 npm test
@@ -25,93 +21,78 @@ npm run build
 npm start
 ```
 
-`npm start` serves the production build and API together at **http://localhost:3001**. Build first. Set `HOST=0.0.0.0` only if you intend to expose the server beyond localhost.
+For the built application, open **http://localhost:3001** after `npm run build` and `npm start`.
 
-## Demonstration accounts
+Optional configuration: copy `.env.example` to `.env`. Keep the default API port for Vite, or update the proxy target if you change it. The school timezone defaults to **Asia/Kathmandu**, configurable with `SCHOOL_TIMEZONE`. Actual assignment deadlines are stored as UTC timestamps and displayed in browser local time.
 
-Every synthetic account uses password **`TeamMatch2026!`**. The sign-in screen has shortcuts for the primary student, teacher, and administrator.
+## Demo sign-in
 
-| Person | Email | Role |
+The login page includes shortcuts for the four primary roles. All school demo accounts use password **`Classora2026!`**.
+
+| Role | Person | Email |
 | --- | --- | --- |
-| Tanisha Thapa | `tanisha@demo.teammatch.test` | Student / team leader |
-| Aarav Sharma | `aarav@demo.teammatch.test` | Student / backend developer |
-| Priya Patel | `priya@demo.teammatch.test` | Student / researcher |
-| Rohan Gurung | `rohan@demo.teammatch.test` | Student / data scientist |
-| Dr. Maya Shrestha | `maya@demo.teammatch.test` | Teacher / software engineering |
-| Dr. Arjun Rai | `arjun@demo.teammatch.test` | Teacher / data science |
-| Alex Morgan | `admin@demo.teammatch.test` | Administrator |
+| Administrator | Alex Morgan | `admin@demo.classora.test` |
+| Teacher — Mathematics | Maya Shrestha | `teacher@demo.classora.test` |
+| Teacher — Science and English | Arjun Rai | `teacher2@demo.classora.test` |
+| Student | Tanisha Thapa | `student@demo.classora.test` |
+| Student | Aarav Sharma | `student2@demo.classora.test` |
+| Student | Priya Patel | `student3@demo.classora.test` |
+| Guardian — Tanisha’s linked parent | Sunita Thapa | `guardian@demo.classora.test` |
+| Guardian — Aarav’s linked parent | Ramesh Sharma | `guardian2@demo.classora.test` |
 
-These are demonstration records, not real student records. Disable seeding for real use by setting `SEED_DEMO=false` **before starting with a fresh database**. This flag does not delete existing demo records.
+All demonstration identities and results are fictional. Existing TeamMatch accounts still authenticate, but need school enrolments or teaching assignments to see class records. School accounts are provisioned by administrators; the school login does not offer public role selection or self-registration.
 
-The development database in this workspace includes the “Learning Collective” team and a guidance conversation created during browser testing. For a fresh demonstration, set `DB_FILE=./data/fresh-demo.sqlite` before starting. A fresh clone automatically starts with the initial seed data.
+Previews: [Teacher desktop](docs/school/screenshots/teacher-desktop.png) · [Guardian phone view](docs/school/screenshots/guardian-mobile.png) · [Marksheet](docs/school/screenshots/marksheet-desktop.png) · [Synthetic demo PDF](docs/school/demo-marksheet.pdf).
 
-## Walk through the core journey
+## Role-specific functionality
 
-1. Sign in as **Tanisha**. Explore the profile, project list, and fit breakdown for “Learning without limits.” The health project illustrates a missing academic prerequisite.
-2. Start a team for **Learning without limits**. Open **My team → Find teammates**. Aarav adds Node.js, MySQL, and a backend role; Priya adds research and a research role.
-3. Invite both students. Sign out and sign in as **Aarav**, then **Priya**, using the credentials above. Accept the invitations under **My team**. Use separate browser profiles if you want simultaneous sessions.
-4. Return as **Tanisha**, review coverage and common availability, and submit for teacher review. This project requires at least three members.
-5. Sign in as **Dr. Maya**. Open **Team reviews**. Approve the team or request changes with feedback. Approval creates milestone check-ins.
-6. Return as a team member to update a milestone and its progress note.
-7. As Tanisha, open **Find a mentor**, request Maya’s guidance, and describe a question. As Maya, accept under **Guidance & messages**. Both participants can now message and propose meetings; the other participant accepts or declines each proposal.
-8. As **Alex**, inspect accounts, suspend/reactivate an account, and review audit history. Suspending an account revokes its existing sessions.
+| Role | Available workflows |
+| --- | --- |
+| Admin | Create/suspend accounts, create classes, assign subjects to teachers, enrol students with roll numbers, link/unlink guardians, create and publish/reopen assessments, manage school records and review audit history |
+| Teacher | View assigned classes, take/correct attendance, publish homework, upload classroom files, review submissions and return scores/feedback, write student feedback, enter subject marks, manage weekly lessons and live-classroom links |
+| Student | View own classes/routine/attendance, submit written work/links/files, read returned feedback and published report cards, print/save reports as PDF |
+| Guardian | Read only linked children’s routine, attendance, classwork/submissions, feedback and published results; switch between linked children; no submission or academic-record editing permissions |
 
-## Included functionality
+Assignments accept PDF, PNG and JPEG files up to **10 MB**. Files are stored outside public assets and downloaded through permission-checked routes. Late work is accepted and labelled. Reviewed submissions are locked against student edits.
 
-- Student registration; role-aware sign-in and sign-out; scrypt password hashing; expiring, hashed server-side sessions; HttpOnly / SameSite cookies; authentication rate limiting; same-origin write checks.
-- Student and teacher profiles with skill levels, evidence references, completed courses, interests, preferred roles, expertise, availability, and learning goals.
-- Teacher project creation and editing, academic prerequisites, minimum skill levels, roles, team size, effort, availability, and milestone templates. Requirements lock once a team exists.
-- Explainable fit rankings and explicit academic eligibility. Missing information is unknown and receives no default points.
-- Complementary teammate recommendations, threshold and proficiency-weighted skill coverage, role gaps, schedule overlap, and practical next steps.
-- Team creation, invitations, acceptance/decline/withdrawal, non-leader departure, submission, changes requested, approval, and milestone check-ins.
-- Mentor discovery, structured guidance requests, accepted-contact visibility, private messaging, meeting proposals/responses, notifications, and read state.
-- Administrator account roles/status and audit history. Ownership and role checks are enforced by the API, not just hidden UI controls.
-- Responsive layouts, keyboard focus indicators, dialog focus trapping, and reduced-motion support.
+Assessment results stay hidden from students and guardians until an administrator publishes them. Publication requires a recorded mark or explicit absence for every enrolled student and subject. Published marks are locked until an administrator reopens the assessment.
 
-## MySQL
+Live classrooms use teacher-provided HTTP/HTTPS meeting links. They open in a separate tab; this project does not host video calls.
 
-Create an empty MySQL 8 database and a dedicated user with permissions to create and query tables in that database. Then set:
+## Demonstration workflow
 
-```dotenv
-DATABASE_URL=mysql://teammatch:YOUR_URL_ENCODED_PASSWORD@localhost:3306/academic_teammatch
-SEED_DEMO=true
-```
+1. Sign in as **Admin**. Open **School management** to inspect accounts, subject assignments, enrolments and guardian links. **My classes** provides class creation.
+2. Sign in as **Teacher (Maya)**. Under **Attendance**, choose Mathematics and a date, review each row, and save. Under **Classwork**, create a published assignment.
+3. Sign in as **Student (Tanisha)**. Open the assignment, write a response or upload a file, select an attachment if needed, and turn it in.
+4. Return as **Maya**. Open the submission, enter a score and constructive feedback, then return the review.
+5. Sign in as **Guardian (Sunita)**. Confirm Tanisha’s attendance, work, feedback and results are visible while Aarav’s records are not.
+6. As **Admin**, create a new assessment for Grade 10 A. As **Maya** and **Arjun**, enter Mathematics and Science marks for both students. Use **Absent** explicitly where appropriate.
+7. Return as **Admin** and publish the assessment. As Tanisha or Sunita, open **Results & marksheets**, choose the assessment, and use **Print / save PDF**.
+8. Inspect **Class routine**. Teachers can add/remove lessons and optionally supply a meeting URL. Conflicting teacher or class time slots are rejected.
 
-Restart the API. It creates the schema in this database and seeds it only if there are no users. MySQL never reads or imports the SQLite file automatically. The SQL schema is also included at [`backend/migrations/001_initial.mysql.sql`](backend/migrations/001_initial.mysql.sql).
+The included first-term assessment provides a ready-to-view example without entering marks first. For a clean demonstration, set a new `DB_FILE` path before starting; existing local demo data is deliberately retained.
 
-The MySQL adapter uses the same parameterized queries and transactional workflows as SQLite. Automated integration tests run against in-memory SQLite. **Live MySQL verification is still pending: Docker Hub downloads timed out. A MySQL 8.4 CI job and isolated-database test runner are included.**
-
-## Feature modules and checks
-
-- `frontend/App.jsx` owns workspace navigation, session state, and background refresh.
-- `frontend/components/` contains shared controls, dialogs, formatting, and API helpers.
-- `frontend/features/` contains authentication, recovery, projects, teams, mentors, guidance, profiles, administration, account/evidence operations, and milestone controls.
-- `backend/routes/` separates project, team, guidance, administration, and extended workflows.
-- `backend/services/` contains validation, scheduling conflicts, normalized records, migrations, and pagination.
-- `backend/tests/` contains 17 unit/integration scenarios. `e2e/` contains five Playwright browser scenarios.
-- `.github/workflows/checks.yml` runs SQLite checks, browser checks, and a separate MySQL job.
+## Tests and documentation
 
 ```sh
 npm test
-npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
 
-For MySQL testing, set `TEST_DATABASE_URL` to a dedicated test server account that can create/drop databases. Each integration scenario creates and removes its own uniquely named database. Never use production credentials for tests.
+- **24 unit/API scenarios** cover the retained core, school permissions, private files, attendance, guardian selection, assessment publication, and migration preservation.
+- **7 browser scenarios** cover all four roles, teacher→student→guardian classwork, attendance corrections, assessment publication, recovery, and phone layouts.
+- Playwright uses a separate `data/school-e2e.sqlite` database and local test server. Browser tests create uniquely named records so they can run repeatedly.
+- GitHub Actions includes SQLite, browser and MySQL jobs. The MySQL test path creates isolated databases and requires a dedicated test account allowed to create/drop them.
 
-See [implementation status](docs/IMPLEMENTATION_STATUS.md) for completed features and remaining work, and [API additions](docs/API.md) for the new routes.
+See [implementation and requirement mapping](docs/school/IMPLEMENTATION.md), [API reference](docs/school/API.md), and [evaluation guide](docs/school/EVALUATION.md).
 
-## Account security and evidence
+## MySQL, security and real installations
 
-Configure `APP_ORIGIN` for the address used in verification/recovery links. Supply SMTP settings from `.env.example` for actual delivery. In local non-production mode without SMTP, administrators can inspect messages under **Platform settings → Development mail viewer**. Public recovery responses never disclose whether the email exists.
+Set `DATABASE_URL` to an existing MySQL 8 database using the example in `.env.example`. Migration version 4 adds the school tables; SQL is also supplied in `backend/migrations/004_school.mysql.sql`. The current local verification uses SQLite; live MySQL verification remains pending after earlier Docker Hub download failures.
 
-Students can upload private PDF, PNG, and JPEG evidence up to 10 MB under **Account & evidence**, then request academic review. Teachers review submitted records under **Academic reviews**. Email ownership and academic review are separate states. Back up `UPLOAD_DIR` together with the database.
+For a fresh non-demo installation, set `SEED_DEMO=false` before the first startup, configure a fresh database, and use `npm run create-admin` as described in `.env.example`. The administrator then creates school accounts and relationships. Turning off seeding does not remove existing demonstration accounts.
 
-Administrators manage catalogues, moderation reports, and versioned matching weights. Students can save matching explanations from project details; these retain the original score/configuration for evaluation.
+For actual email recovery, configure `APP_ORIGIN`, SMTP settings, and `MAIL_FROM`. Without SMTP in local non-production mode, administrators can inspect recovery messages under **My account → Development mail viewer**. Real email delivery is not asserted without an SMTP service.
 
-## Before using real institutional data
-
-This is a final-year-project implementation for local demonstration. For a fresh non-demo installation, use `SEED_DEMO=false` and create the first administrator with `npm run create-admin` (instructions in `.env.example`). Administrators can promote registered accounts to teachers. New public registrations always receive the student role.
-
-For deployment, use HTTPS, set `COOKIE_SECURE=true`, use a restricted database account, and configure database backups and retention. Institutional SSO, external calendar account synchronization, malware scanning, and real-user usability research remain outside this implementation. Password recovery, email ownership verification, manually reviewed academic evidence, private evidence uploads, and downloadable meeting invitations are included. See the evaluation document for precise limits. The application does not automatically assign students or guarantee team success.
+Use HTTPS and secure cookies for an exposed installation. Back up both the database and upload directory. This FYP implementation does not include institutional SSO, malware scanning, video hosting, fees/payments, or admissions. Attendance percentage is present-or-late entries divided by all recorded entries; unrecorded lessons do not count as absences. Letter grades are the documented demonstration convention and should be approved by the institution before real use.

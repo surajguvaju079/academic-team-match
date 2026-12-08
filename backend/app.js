@@ -1,3 +1,5 @@
+import {migrateSchool,seedSchool} from './school/schema.js';
+import {registerSchool} from './school/routes.js';
 import {pageResult} from './services/pagination.js';
 import { migrateRecords, syncProfileValues, syncProjectValues, hydrateProfile, hydrateProject } from './services/records.js';
 import { registerAdmin } from './routes/admin.js';
@@ -24,6 +26,8 @@ export async function createApp(options = {}) {
   await migrateRecords(db);
   for (const p of await db.query('SELECT id,requirements FROM projects')) if (!(await db.query('SELECT value FROM project_values WHERE project_id=?', [p.id])).length) await db.transaction(q => syncProjectValues(q, p.id, JSON.parse(p.requirements)));
   for (const u of await db.query('SELECT id,profile FROM users')) if (!(await db.query('SELECT value FROM profile_values WHERE user_id=?', [u.id])).length) await db.transaction(q => syncProfileValues(q, u.id, JSON.parse(u.profile)));
+  await migrateSchool(db);
+  if(options.seed ?? process.env.SEED_DEMO !== 'false')await seedSchool(db);
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
@@ -35,6 +39,8 @@ export async function createApp(options = {}) {
     });
     next();
   });
+  app.use('/api/school/files',express.json({limit:'15mb'}));
+  app.use('/api/school',express.json({limit:'256kb'}));
   app.use('/api/evidence', express.json({
     limit: '15mb'
   }));
@@ -239,6 +245,7 @@ export async function createApp(options = {}) {
       }
     });
   });
+  registerSchool({app,db,get,role,audit,notify});
   registerProjects({
     app,
     db,

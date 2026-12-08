@@ -46,7 +46,7 @@ export async function sendMail(db, user, kind) {
   const token = randomBytes(32).toString('hex');
   const tokenId = tokenHash(token);
   const link = `${process.env.APP_ORIGIN || 'http://localhost:5173'}/?action=${kind}&token=${token}`;
-  const subject = kind === 'reset' ? 'Reset your TeamMatch password' : 'Verify your TeamMatch email';
+  const subject = kind === 'reset' ? `Reset your ${process.env.APP_NAME||'Classora'} password` : `Verify your ${process.env.APP_NAME||'Classora'} email`;
   const body = `${subject}\n\n${link}\n\nThis link expires in one hour. If you did not request it, ignore this email.`;
   await db.query('INSERT INTO account_tokens(id,user_id,kind,expires_at) VALUES(?,?,?,?)', [tokenId, user.id, kind, new Date(Date.now() + 3600000).toISOString()]);
   if (process.env.SMTP_HOST) {

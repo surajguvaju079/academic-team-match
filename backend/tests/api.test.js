@@ -644,5 +644,5 @@ test('legacy records survive additive normalized-record migrations',async t=>{
  assert.equal((await db.query('SELECT user_id FROM memberships WHERE team_id=?',['legacy-team']))[0].user_id,'student-tanisha');
  assert.ok((await db.query('SELECT id FROM skill_records WHERE user_id=?',['student-tanisha'])).length>0);
  assert.ok((await db.query('SELECT value FROM project_values WHERE project_id=?',['project-learn'])).length>0);
- assert.equal((await db.query('SELECT version FROM schema_migrations')).length,3);
+ assert.equal((await db.query('SELECT version FROM schema_migrations')).length,4);
 });
